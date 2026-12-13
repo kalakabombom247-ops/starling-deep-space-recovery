@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07131c">
+<title>STARLING — Deep Space Recovery</title>
+<style>
+:root{color-scheme:dark;--bg:#07131c;--panel:rgba(9,24,34,.91);--line:rgba(160,218,231,.15);--mint:#83f0d0;--blue:#77c9ff;--muted:#91a9b5;--white:#eff9fa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font-family:Manrope,system-ui,sans-serif;overflow:hidden}button{font:inherit;color:inherit;cursor:pointer}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 35%,rgba(1,8,13,.44) 100%),linear-gradient(180deg,rgba(3,10,16,.22),transparent 25%,transparent 72%,rgba(3,10,16,.4))}
+.topbar{position:fixed;left:28px;right:28px;top:22px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.brand{display:flex;gap:12px;align-items:center;font-size:12px;font-weight:800;letter-spacing:.24em}.brandmark{width:32px;height:32px;border:1px solid #78edcf66;border-radius:10px;display:grid;place-items:center;color:var(--mint);font-size:17px}
+.ship-status{font:11px 'DM Mono',monospace;color:#a6c1cb;letter-spacing:.12em;text-align:right}.status-dot{display:inline-block;width:7px;height:7px;background:var(--mint);border-radius:50%;margin-right:8px;box-shadow:0 0 12px var(--mint)}
+.panel{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(16px);box-shadow:0 18px 60px #0005}
+.mission{position:fixed;left:28px;top:82px;width:250px;padding:17px 18px;border-radius:13px}
+.eyebrow{font:10px 'DM Mono',monospace;letter-spacing:.16em;color:var(--mint);text-transform:uppercase}
+h1,h2,h3,p{margin:0}.mission h2{font-size:17px;margin:6px 0 3px}.sub{color:var(--muted);font-size:11px;line-height:1.55}.progress{height:4px;background:#ffffff14;border-radius:4px;margin:14px 0 12px;overflow:hidden}.progress i{height:100%;display:block;background:linear-gradient(90deg,#69d8ff,var(--mint));transition:width .3s}
+.quest-list{display:grid;gap:7px}.quest-row{font-size:10px;display:flex;gap:8px;align-items:center;color:#abc0c8}.quest-row.done{color:#77c9a9}.quest-check{width:15px;height:15px;display:grid;place-items:center;border:1px solid #ffffff24;border-radius:5px;font:10px 'DM Mono',monospace}.done .quest-check{border-color:#70ddb388;background:#70ddb322}
+.minimap{position:fixed;right:28px;top:78px;padding:12px;border-radius:13px}.minihead{display:flex;justify-content:space-between;gap:30px;margin:0 2px 9px;font:10px 'DM Mono',monospace;color:#9eb4be;letter-spacing:.1em}#map{display:block;width:144px;height:132px}
+.bottom-left{position:fixed;bottom:25px;left:28px;color:#a8bec7;font:10px 'DM Mono',monospace;letter-spacing:.04em}
+.bottom-right{position:fixed;right:28px;bottom:24px;text-align:right;color:#9fb5bd;font:10px 'DM Mono',monospace;line-height:1.9}
+.key{display:inline-grid;place-items:center;min-width:20px;height:20px;border:1px solid #b5d8dd44;border-radius:5px;color:#e5f7f6;margin:0 2px;font:10px 'DM Mono',monospace;background:#0b1c25}
+.prompt{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);padding:10px 15px;border:1px solid #bceadd36;border-radius:10px;background:#07161ddd;color:#d9eeec;font-size:12px;opacity:0;transition:opacity .15s;pointer-events:none}.prompt.show{opacity:1}.prompt .key{margin-right:8px}
+.crosshair{position:fixed;left:50%;top:50%;width:7px;height:7px;border:1px solid #e6fffa;border-radius:50%;transform:translate(-50%,-50%);opacity:.8;pointer-events:none}
+.overlay{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:#030a10a6;backdrop-filter:blur(8px);z-index:5}
+.card{width:min(510px,100%);border:1px solid #b8e4e53b;border-radius:20px;background:linear-gradient(145deg,#102531f5,#091720f7);padding:34px;box-shadow:0 30px 100px #0008}
+.card h1{font-size:clamp(34px,7vw,53px);line-height:1.02;letter-spacing:-.06em;margin:12px 0}.card h2{font-size:25px;letter-spacing:-.04em;margin:8px 0}.card p{color:#acc0c8;font-size:13px;line-height:1.75}.card .lede{font-size:14px}
+.hero-icon{width:58px;height:58px;border:1px solid #87f0d055;border-radius:18px;display:grid;place-items:center;color:var(--mint);font-size:26px;background:#77e4c40d}
+.start-meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:24px 0}.meta-box{border:1px solid var(--line);border-radius:10px;padding:12px}.meta-box small{display:block;color:#86a2ad;font:9px 'DM Mono',monospace;letter-spacing:.12em;margin-bottom:5px}.meta-box strong{font-size:12px}
+.primary,.secondary,.choice{border:1px solid #8cebc875;background:linear-gradient(110deg,#3b9e8d,#267e84);border-radius:10px;padding:12px 17px;color:#f0fffb;font-weight:800;font-size:12px;letter-spacing:.04em;transition:transform .15s,filter .15s}.primary:hover,.secondary:hover,.choice:hover{transform:translateY(-1px);filter:brightness(1.13)}.primary{width:100%;min-height:46px}.secondary{background:#ffffff0b;border-color:#ffffff24}.card .footnote{font-size:10px;color:#718d98;margin-top:12px;text-align:center}
+.puzzle-head{display:flex;justify-content:space-between;align-items:center;margin:20px 0 14px}.sequence{display:flex;gap:8px}.seq-dot{width:34px;height:34px;border:1px solid #ffffff2a;border-radius:9px;display:grid;place-items:center;font-size:16px;color:#8daab4}.seq-dot.active{border-color:var(--mint);color:var(--mint);background:#83f0d012}.seq-dot.hit{border-color:#83f0d055;color:#83f0d0;background:#83f0d01b}
+.choices{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:12px 0 7px}.choice{padding:10px 4px;background:#0b2029;border-color:#b9e5e533;font-size:20px}.choice:hover{border-color:var(--mint);background:#123a3c}.error{height:18px;margin-top:7px;color:#ffbe83;font-size:11px}
+.hidden{display:none!important}.sound{position:fixed;right:201px;top:25px;pointer-events:auto;background:#09192399;border:1px solid var(--line);border-radius:8px;padding:7px 10px;color:#acc3cc;font:10px 'DM Mono',monospace}
+@media(max-width:700px){.topbar{left:16px;right:16px;top:14px}.mission{left:14px;top:65px;width:190px;padding:12px}.mission h2{font-size:14px}.quest-list{gap:5px}.quest-row{font-size:9px}.minimap{right:12px;top:65px;padding:8px}.minihead{gap:9px;font-size:9px}#map{width:100px;height:100px}.bottom-left{left:15px;bottom:13px;font-size:9px}.bottom-right{right:15px;bottom:12px;font-size:9px}.sound{right:16px;top:62px}.card{padding:25px}.prompt{bottom:55px;white-space:nowrap}}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="First-person spaceship game"></canvas><div class="vignette"></div>
+<div class="topbar"><div class="brand"><div class="brandmark">✦</div><div>STARLING <span style="color:#77919c;font-weight:500">/ RECOVERY</span></div></div><div class="ship-status"><span class="status-dot"></span>VESSEL STABLE&nbsp; · &nbsp;<span id="clock">00:00</span><br><span id="deckStatus">DECK A · HABITATION</span></div></div>
+<button id="sound" class="sound">♪ SOUND ON</button>
+<aside class="mission panel"><div class="eyebrow" id="deckLabel">CURRENT DECK · A</div><h2 id="missionTitle">Restore ship systems</h2><p class="sub" id="missionSub">Complete all five repairs to unlock the lift.</p><div class="progress"><i id="progressBar" style="width:0%"></i></div><div id="questList" class="quest-list"></div></aside>
+<aside class="minimap panel"><div class="minihead"><span>DECK MAP</span><span id="mapCoords">A · 01</span></div><canvas id="map" width="288" height="264"></canvas></aside>
+<div class="bottom-left"><span class="key">W</span><span class="key">S</span> MOVE &nbsp; <span class="key">A</span><span class="key">D</span> STRAFE &nbsp; <span class="key">←</span><span class="key">→</span> TURN</div>
+<div class="bottom-right">REPAIR THE SHIP. HELP THE CREW.<br>NO COMBAT · NO ONE LEFT BEHIND</div><div class="crosshair"></div>
+<div id="prompt" class="prompt"><span class="key">E</span><span id="promptText">Interact</span></div>
+<div id="start" class="overlay"><div class="card"><div class="hero-icon">✦</div><div class="eyebrow" style="margin-top:22px">STARLING · DEEP SPACE RECOVERY</div><h1>A ship worth<br>saving.</h1><p class="lede">The research vessel Starling has lost power across three decks. Find each room, repair its system, and bring the crew safely home.</p><div class="start-meta"><div class="meta-box"><small>YOUR MISSION</small><strong>15 repairs · 3 decks</strong></div><div class="meta-box"><small>YOUR APPROACH</small><strong>Explore · restore · rescue</strong></div></div><button id="startBtn" class="primary">BOARD THE STARLING&nbsp; →</button><p class="footnote">W / S move · A / D strafe · arrow keys turn · E interact<br>Mouse drag also turns your view. No combat—just clever repairs.</p></div></div>
+<div id="taskOverlay" class="overlay hidden"><div class="card"><div class="eyebrow" id="taskEyebrow">ROOM A01 · SYSTEM REPAIR</div><h2 id="taskTitle">Restore the power relay</h2><p id="taskDescription"></p><div class="puzzle-head"><span class="sub">MATCH THE SIGNAL SEQUENCE</span><div id="sequence" class="sequence"></div></div><div id="choices" class="choices"></div><div id="error" class="error"></div><button id="cancelTask" class="secondary">STEP AWAY</button></div></div>
+<div id="liftOverlay" class="overlay hidden"><div class="card"><div class="hero-icon">⇧</div><div class="eyebrow" style="margin-top:18px">CENTRAL LIFT · DECK <span id="liftDeck">A</span></div><h2 id="liftTitle">Deck systems offline</h2><p id="liftDescription"></p><div style="height:16px"></div><button id="liftBtn" class="primary">CONTINUE</button><p class="footnote">The lift unlocks when every repair on this deck is complete.</p></div></div>
+<div id="ending" class="overlay hidden"><div class="card"><div class="hero-icon">✦</div><div class="eyebrow" style="margin-top:18px">ALL SYSTEMS RESTORED</div><h1>Home,<br>together.</h1><p class="lede">The Starling is back online. All fifteen repairs are complete, every crew member is safe, and the lift doors open to a hopeful new beginning.</p><div style="height:20px"></div><button id="againBtn" class="primary">EXPLORE AGAIN</button></div></div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),mapCanvas=document.getElementById('map'),mctx=mapCanvas.getContext('2d');
+const W=25,H=23, decks=['A','B','C'],labels=['HABITATION','ENGINEERING','OBSERVATION'], pal=[['#152d38','#347184','#6bd6c7'],['#332c34','#936449','#ffc47c'],['#202d42','#526b9a','#9cd8ff']];
+const roomNames=[['Hydroponics','Crew quarters','Med bay','Galley','Comms'],['Reactor','Fabrication','Life support','Navigation','Cargo'],['Observatory','Research lab','Archive','Greenhouse','Bridge']];
+const tasks=[['Rebalance the grow lights','Restore the cabin climate','Recalibrate the med scanner','Restart the galley water recycler','Align the long-range beacon'],['Balance the reactor relays','Reboot the fabrication arm','Seal the oxygen circulation loop','Realign the navigation gyros','Restore cargo-bay gravity'],['Focus the deep-space telescope','Synchronize the lab instruments','Recover the ship archive','Restart the observation garden','Bring the bridge console online']];
+const symbols=['◈','✦','⌁','⟡'], floors=[], completed=new Set();
+let deck=0,player={x:12.5,y:20.1,a:-Math.PI/2},running=false,modal=false,sequence=[],step=0,activeRoom=null,last=0,elapsed=0,keys={},mouseDown=false,mouseX=0,soundOn=true,audio=null;
+function buildFloor(){
+ const m=Array.from({length:H},()=>Array(W).fill(0));
+ const open=(x,y)=>{if(x>=0&&x<W&&y>=0&&y<H)m[y][x]=1};
+ for(let y=1;y<=21;y++)open(12,y);
+ for(let i=0;i<5;i++){
+  const y=3+i*4,side=i%2===0?'L':'R';
+  if(side==='L'){for(let x=6;x<=12;x++)open(x,y);for(let yy=y-1;yy<=y+1;yy++)for(let x=2;x<=6;x++)open(x,yy)}
+  else{for(let x=12;x<=18;x++)open(x,y);for(let yy=y-1;yy<=y+1;yy++)for(let x=18;x<=22;x++)open(x,yy)}
+ }
+ return m
+}
+for(let d=0;d<3;d++){const map=buildFloor(),rooms=[];for(let i=0;i<5;i++){const y=3+i*4,left=i%2===0;rooms.push({id:`${decks[d]}${String(i+1).padStart(2,'0')}`,d,i,x:left?4.5:20.5,y:y+.5,name:roomNames[d][i],task:tasks[d][i],side:left?'L':'R'})}floors.push({map,rooms})}
+const allRooms=floors.flatMap(f=>f.rooms);
+function resize(){const pr=Math.min(2,devicePixelRatio||1);canvas.width=Math.floor(innerWidth*pr);canvas.height=Math.floor(innerHeight*pr);canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';ctx.setTransform(pr,0,0,pr,0,0)}
+addEventListener('resize',resize);resize();
+function wall(x,y){return floors[deck].map[Math.floor(y)]?.[Math.floor(x)]!==1}
+function blocked(x,y){const r=.18;return wall(x-r,y-r)||wall(x+r,y-r)||wall(x-r,y+r)||wall(x+r,y+r)}
+function nearest(){
+ let best=null,dist=2.15;
+ for(const r of floors[deck].rooms){if(completed.has(r.id))continue;const d=Math.hypot(player.x-r.x,player.y-r.y);if(d<dist)best={kind:'room',room:r,d},dist=d}
+ const lift=Math.hypot(player.x-12.5,player.y-20.2);if(lift<dist)best={kind:'lift',d:lift};
+ return best
+}
+function updateHud(){
+ const f=floors[deck],done=f.rooms.filter(r=>completed.has(r.id)).length;document.getElementById('deckLabel').textContent=`CURRENT DECK · ${decks[deck]}`;document.getElementById('missionTitle').textContent=done===5?'Deck restored':'Restore ship systems';document.getElementById('missionSub').textContent=done===5?'Lift unlocked. Proceed to the next deck.':`${5-done} repair${5-done===1?'':'s'} remain to unlock the lift.`;document.getElementById('progressBar').style.width=`${done*20}%`;document.getElementById('deckStatus').textContent=`DECK ${decks[deck]} · ${labels[deck]}`;document.getElementById('questList').innerHTML=f.rooms.map(r=>`<div class="quest-row ${completed.has(r.id)?'done':''}"><span class="quest-check">${completed.has(r.id)?'✓':r.id.slice(1)}</span><span>${r.name}</span></div>`).join('');
+}
+function drawMap(){
+ const cw=mapCanvas.width,ch=mapCanvas.height,cell=10.4,ox=(cw-W*cell)/2,oy=(ch-H*cell)/2,colors=pal[deck];mctx.clearRect(0,0,cw,ch);mctx.fillStyle='#06121a';mctx.fillRect(0,0,cw,ch);
+ const m=floors[deck].map;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(m[y][x]){mctx.fillStyle='#365361';mctx.fillRect(ox+x*cell,oy+y*cell,cell-1,cell-1)}}
+ for(const r of floors[deck].rooms){const done=completed.has(r.id);mctx.beginPath();mctx.arc(ox+r.x*cell,oy+r.y*cell,done?2.5:3.3,0,Math.PI*2);mctx.fillStyle=done?'#80e7bd':colors[2];mctx.fill()}
+ mctx.save();mctx.translate(ox+player.x*cell,oy+player.y*cell);mctx.rotate(player.a);mctx.fillStyle='#fff';mctx.beginPath();mctx.moveTo(5,0);mctx.lineTo(-3,-3);mctx.lineTo(-3,3);mctx.closePath();mctx.fill();mctx.restore();
+}
+function render(){
+ const sw=innerWidth,sh=innerHeight,horizon=sh*.49,colors=pal[deck],fov=Math.PI/3,stepX=2,depth=[];
+ const sky=ctx.createLinearGradient(0,0,0,horizon);sky.addColorStop(0,'#07131d');sky.addColorStop(1,colors[0]);ctx.fillStyle=sky;ctx.fillRect(0,0,sw,horizon);
+ const ground=ctx.createLinearGradient(0,horizon,0,sh);ground.addColorStop(0,'#182a31');ground.addColorStop(1,'#050d12');ctx.fillStyle=ground;ctx.fillRect(0,horizon,sw,sh-horizon);
+ for(let x=0;x<sw;x+=stepX){const ray=player.a-fov/2+(x/sw)*fov,dx=Math.cos(ray),dy=Math.sin(ray);let d=0,hitX=player.x,hitY=player.y,side=0;while(d<24){d+=.025;hitX=player.x+dx*d;hitY=player.y+dy*d;if(wall(hitX,hitY)){side=Math.abs((hitX-Math.floor(hitX))-.5)>Math.abs((hitY-Math.floor(hitY))-.5)?0:1;break}}
+ const corrected=Math.max(.12,d*Math.cos(ray-player.a));depth[Math.floor(x/stepX)]=corrected;const wallH=Math.min(sh*1.6,sh*.82/corrected),top=horizon-wallH/2;let base=colors[1];const tile=(Math.floor(hitX)+Math.floor(hitY))%2;if(side)base=colors[0];ctx.fillStyle=base;ctx.fillRect(x,top,stepX+1,wallH);
+ const faceX=side?hitX-Math.floor(hitX):hitY-Math.floor(hitY);if(faceX<.07||faceX>.93)ctx.fillStyle='#d5fff51a',ctx.fillRect(x,top,stepX+1,wallH);
+ const shade=Math.max(.12,1-corrected/17);ctx.fillStyle=`rgba(1,7,12,${1-shade})`;ctx.fillRect(x,top,stepX+1,wallH);
+ ctx.fillStyle=`rgba(125,215,220,${Math.max(0,.1-corrected*.004)})`;ctx.fillRect(x,top,stepX+1,Math.max(1,wallH*.012))
+ }
+ // Room beacons stay visible only when they are in front of the player and not hidden by a wall.
+ for(const r of floors[deck].rooms){const dx=r.x-player.x,dy=r.y-player.y,dist=Math.hypot(dx,dy),angle=Math.atan2(dy,dx)-player.a;let rel=((angle+Math.PI*3)%(Math.PI*2))-Math.PI;if(Math.abs(rel)>fov*.62||dist<.25)continue;const sx=sw/2+Math.tan(rel)*(sw/(2*Math.tan(fov/2))),wallDepth=depth[Math.max(0,Math.min(depth.length-1,Math.floor(sx/stepX)))];if(dist>wallDepth+.2)continue;const size=Math.min(110,sh*.31/dist),sy=horizon+size*.26,done=completed.has(r.id),col=done?'#80e7bd':colors[2];ctx.globalAlpha=done?.46:1;ctx.fillStyle=done?'#17342e':'#07171e';ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(sx-size*.3,sy-size*.42,size*.6,size*.76,8);ctx.fill();ctx.stroke();ctx.fillStyle=col;ctx.font=`${Math.max(12,size*.37)}px Manrope`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(done?'✓':'✦',sx,sy-size*.1);ctx.font=`${Math.max(8,size*.16)}px "DM Mono",monospace`;ctx.fillText(r.id,sx,sy+size*.19);ctx.globalAlpha=1}
+ // central lift beacon
+ const dx=12.5-player.x,dy=20.2-player.y,dist=Math.hypot(dx,dy),angle=Math.atan2(dy,dx)-player.a,rel=((angle+Math.PI*3)%(Math.PI*2))-Math.PI;if(Math.abs(rel)<fov*.62&&dist>.25){const sx=sw/2+Math.tan(rel)*(sw/(2*Math.tan(fov/2))),wd=depth[Math.max(0,Math.min(depth.length-1,Math.floor(sx/stepX)))];if(dist<wd+.3){const sz=Math.min(90,sh*.28/dist);ctx.fillStyle='#102d36';ctx.strokeStyle='#9df2dd';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(sx-sz*.25,horizon-sz*.1,sz*.5,sz*.8,10);ctx.fill();ctx.stroke();ctx.fillStyle='#9df2dd';ctx.font=`${sz*.36}px sans-serif`;ctx.textAlign='center';ctx.fillText('⇧',sx,horizon+sz*.4)}}
+ drawMap();const near=nearest(),prompt=document.getElementById('prompt');if(near){prompt.classList.add('show');document.getElementById('promptText').textContent=near.kind==='lift'?'Use the central lift':'Repair '+near.room.name}else prompt.classList.remove('show');
+}
+function openTask(r){activeRoom=r;sequence=Array.from({length:3},()=>Math.floor(Math.random()*symbols.length));step=0;modal=true;document.getElementById('taskEyebrow').textContent=`ROOM ${r.id} · ${r.name.toUpperCase()}`;document.getElementById('taskTitle').textContent=r.task;document.getElementById('taskDescription').textContent=`The ${r.name.toLowerCase()} system is offline. Read the calibration pattern, then repeat it to bring this ship system back online.`;document.getElementById('error').textContent='';drawPuzzle();document.getElementById('taskOverlay').classList.remove('hidden')}
+function drawPuzzle(){document.getElementById('sequence').innerHTML=sequence.map((n,i)=>`<span class="seq-dot ${i<step?'hit':i===step?'active':''}">${i<step?'✓':symbols[n]}</span>`).join('');document.getElementById('choices').innerHTML=symbols.map((s,i)=>`<button class="choice" data-choice="${i}" aria-label="Signal ${s}">${s}</button>`).join('')}
+function playTone(freq=540){if(!soundOn)return;try{audio??=new AudioContext();const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=freq;g.gain.setValueAtTime(.035,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.12);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.13)}catch{}}
+function doInteract(){if(!running||modal)return;const n=nearest();if(!n)return;if(n.kind==='room')openTask(n.room);else openLift()}
+function openLift(){modal=true;const done=floors[deck].rooms.every(r=>completed.has(r.id));document.getElementById('liftDeck').textContent=decks[deck];document.getElementById('liftTitle').textContent=done?'Deck systems restored':'Deck systems offline';document.getElementById('liftDescription').textContent=done?`All five repairs on Deck ${decks[deck]} are complete. The lift is ready to take you ${deck<2?'to the next deck':'home'}.`:`${5-floors[deck].rooms.filter(r=>completed.has(r.id)).length} repairs still needed. Finish every room on this deck before the lift can move.`;document.getElementById('liftBtn').textContent=done?(deck===2?'OPEN THE LIFT':'RIDE TO DECK '+decks[deck+1]):'GOT IT';document.getElementById('liftOverlay').classList.remove('hidden')}
+function completeLift(){document.getElementById('liftOverlay').classList.add('hidden');modal=false;const done=floors[deck].rooms.every(r=>completed.has(r.id));if(!done)return;if(deck<2){deck++;player={x:12.5,y:20.1,a:-Math.PI/2};updateHud();playTone(680)}else{running=false;document.getElementById('ending').classList.remove('hidden')}}
+document.getElementById('choices').addEventListener('click',e=>{const b=e.target.closest('[data-choice]');if(!b)return;const pick=Number(b.dataset.choice);if(pick===sequence[step]){step++;playTone(450+step*130);if(step===sequence.length){completed.add(activeRoom.id);document.getElementById('taskOverlay').classList.add('hidden');modal=false;updateHud()}else drawPuzzle()}else{step=0;document.getElementById('error').textContent='Not quite—take a breath and try the pattern again.';playTone(190);drawPuzzle()}});
+document.getElementById('cancelTask').onclick=()=>{document.getElementById('taskOverlay').classList.add('hidden');modal=false};
+document.getElementById('liftBtn').onclick=completeLift;
+document.getElementById('startBtn').onclick=()=>{document.getElementById('start').classList.add('hidden');running=true;elapsed=0;last=performance.now();playTone(610)};
+document.getElementById('againBtn').onclick=()=>{completed.clear();deck=0;player={x:12.5,y:20.1,a:-Math.PI/2};document.getElementById('ending').classList.add('hidden');updateHud();running=true;elapsed=0;last=performance.now()};
+document.getElementById('sound').onclick=e=>{soundOn=!soundOn;e.target.textContent=soundOn?'♪ SOUND ON':'♪ SOUND OFF';if(soundOn)playTone()};
+addEventListener('keydown',e=>{const key=e.key.toLowerCase();if(['w','a','s','d','arrowleft','arrowright',' '].includes(key))e.preventDefault();keys[key]=true;if(key==='e')doInteract();if(key==='escape'&&modal){document.getElementById('taskOverlay').classList.add('hidden');document.getElementById('liftOverlay').classList.add('hidden');modal=false}});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+canvas.addEventListener('pointerdown',e=>{mouseDown=true;mouseX=e.clientX;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointerup',()=>mouseDown=false);canvas.addEventListener('pointermove',e=>{if(mouseDown&&running&&!modal){player.a+=(e.clientX-mouseX)*.004;mouseX=e.clientX}});
+function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(running&&!modal){elapsed+=dt;const speed=2.35*dt,turn=1.9*dt;if(keys.arrowleft)player.a-=turn;if(keys.arrowright)player.a+=turn;let forward=(keys.w?1:0)-(keys.s?1:0),strafe=(keys.d?1:0)-(keys.a?1:0);let dx=Math.cos(player.a)*forward*speed+Math.cos(player.a+Math.PI/2)*strafe*speed,dy=Math.sin(player.a)*forward*speed+Math.sin(player.a+Math.PI/2)*strafe*speed;if(!blocked(player.x+dx,player.y))player.x+=dx;if(!blocked(player.x,player.y+dy))player.y+=dy;document.getElementById('clock').textContent=`${String(Math.floor(elapsed/60)).padStart(2,'0')}:${String(Math.floor(elapsed%60)).padStart(2,'0')}`;document.getElementById('mapCoords').textContent=`${decks[deck]} · ${String(Math.floor(player.y)).padStart(2,'0')}`}render();requestAnimationFrame(frame)}
+updateHud();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
