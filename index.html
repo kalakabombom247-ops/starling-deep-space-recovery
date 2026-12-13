@@ -66,6 +66,8 @@ function buildFloor(){
   if(side==='L'){for(let x=6;x<=12;x++)open(x,y);for(let yy=y-1;yy<=y+1;yy++)for(let x=2;x<=6;x++)open(x,yy)}
   else{for(let x=12;x<=18;x++)open(x,y);for(let yy=y-1;yy<=y+1;yy++)for(let x=18;x<=22;x++)open(x,yy)}
  }
+ for(let y=4;y<=6;y++)m[y][11]=2;
+ for(let y=8;y<=10;y++)m[y][13]=2;
  return m
 }
 for(let d=0;d<3;d++){const map=buildFloor(),rooms=[];for(let i=0;i<5;i++){const y=3+i*4,left=i%2===0;rooms.push({id:`${decks[d]}${String(i+1).padStart(2,'0')}`,d,i,x:left?4.5:20.5,y:y+.5,name:roomNames[d][i],task:tasks[d][i],side:left?'L':'R'})}floors.push({map,rooms})}
@@ -85,17 +87,30 @@ function updateHud(){
 }
 function drawMap(){
  const cw=mapCanvas.width,ch=mapCanvas.height,cell=10.4,ox=(cw-W*cell)/2,oy=(ch-H*cell)/2,colors=pal[deck];mctx.clearRect(0,0,cw,ch);mctx.fillStyle='#06121a';mctx.fillRect(0,0,cw,ch);
- const m=floors[deck].map;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(m[y][x]){mctx.fillStyle='#365361';mctx.fillRect(ox+x*cell,oy+y*cell,cell-1,cell-1)}}
+ const m=floors[deck].map;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(m[y][x]){mctx.fillStyle=m[y][x]===2?'#5c99a0':'#365361';mctx.fillRect(ox+x*cell,oy+y*cell,cell-1,cell-1)}}
  for(const r of floors[deck].rooms){const done=completed.has(r.id);mctx.beginPath();mctx.arc(ox+r.x*cell,oy+r.y*cell,done?2.5:3.3,0,Math.PI*2);mctx.fillStyle=done?'#80e7bd':colors[2];mctx.fill()}
  mctx.save();mctx.translate(ox+player.x*cell,oy+player.y*cell);mctx.rotate(player.a);mctx.fillStyle='#fff';mctx.beginPath();mctx.moveTo(5,0);mctx.lineTo(-3,-3);mctx.lineTo(-3,3);mctx.closePath();mctx.fill();mctx.restore();
+}
+const starFields=Array.from({length:3},(_,d)=>Array.from({length:34},(_,i)=>({u:((i*37+d*19)%101)/101,v:((i*61+d*31)%97)/97,size:i%7===0?2:1,twinkle:i%5===0})));
+function drawWindow(x,top,wallH,corrected,side,hitX,hitY,tileX,tileY){
+ const start=tileX===11?4:8,coord=side===0?hitY:hitX,u=Math.max(0,Math.min(1,(coord-start)/3)),paneTop=top+wallH*.2,paneH=wallH*.57;
+ ctx.fillStyle='#0c1a22';ctx.fillRect(x,top,3,paneTop-top+2);ctx.fillRect(x,paneTop+paneH,3,top+wallH-paneTop-paneH);
+ const sky=ctx.createLinearGradient(0,paneTop,0,paneTop+paneH);sky.addColorStop(0,'#101735');sky.addColorStop(.5,'#281e40');sky.addColorStop(1,'#0c182b');ctx.fillStyle=sky;ctx.fillRect(x,paneTop,3,paneH);
+ const uTol=Math.max(.003,corrected*3/(innerHeight*.82*3));
+ for(const star of starFields[deck])if(Math.abs(u-star.u)<uTol*1.8){const sy=paneTop+star.v*paneH;ctx.fillStyle=star.twinkle?'#e7f7ff':'#83c9e8';ctx.fillRect(x,sy,star.size,star.size)}
+ const vCenter=.54,planetU=.68+deck*.025,planetV=.51,rx=.19,ry=.37,du=(u-planetU)/rx;
+ if(Math.abs(du)<1){const span=Math.sqrt(1-du*du)*ry,planetTop=paneTop+(planetV-span)*paneH,planetBottom=paneTop+(planetV+span)*paneH;const glow=ctx.createLinearGradient(x,planetTop,x+3,planetBottom);glow.addColorStop(0,['#f5c99a','#d2a4ff','#91d8f6'][deck]);glow.addColorStop(.48,['#bd806f','#8058b5','#4576b4'][deck]);glow.addColorStop(1,['#603d59','#493a7d','#304875'][deck]);ctx.fillStyle=glow;ctx.fillRect(x,planetTop,3,planetBottom-planetTop)}
+ const ringV=vCenter+(u-planetU)*.34,ringY=paneTop+ringV*paneH;if(Math.abs(u-planetU)<.27){ctx.fillStyle=deck===1?'#ffd49b88':'#b8e4ff88';ctx.fillRect(x,ringY,3,Math.max(1,paneH*.018))}
+ for(let i=0;i<5;i++){const au=(i*.213+.13+(elapsed*.018*(i%2?1:-1))+1)%1,av=.25+((i*37)%59)/100;if(Math.abs(u-au)<uTol*2){const size=Math.max(2,paneH*.025);ctx.fillStyle=['#a6aeb8','#9daab0','#b9a58b'][i%3];ctx.beginPath();ctx.arc(x+1.5,paneTop+av*paneH,size,0,Math.PI*2);ctx.fill();ctx.fillStyle='#eff4f433';ctx.fillRect(x-size,paneTop+av*paneH-size*.25,size*2,1)}}
+ ctx.fillStyle='#8cd9e455';ctx.fillRect(x,paneTop,3,Math.max(1,wallH*.012));ctx.fillStyle='#132630';ctx.fillRect(x,paneTop+paneH,3,Math.max(1,wallH*.025));
 }
 function render(){
  const sw=innerWidth,sh=innerHeight,horizon=sh*.49,colors=pal[deck],fov=Math.PI/3,stepX=2,depth=[];
  const sky=ctx.createLinearGradient(0,0,0,horizon);sky.addColorStop(0,'#07131d');sky.addColorStop(1,colors[0]);ctx.fillStyle=sky;ctx.fillRect(0,0,sw,horizon);
  const ground=ctx.createLinearGradient(0,horizon,0,sh);ground.addColorStop(0,'#182a31');ground.addColorStop(1,'#050d12');ctx.fillStyle=ground;ctx.fillRect(0,horizon,sw,sh-horizon);
  for(let x=0;x<sw;x+=stepX){const ray=player.a-fov/2+(x/sw)*fov,dx=Math.cos(ray),dy=Math.sin(ray);let d=0,hitX=player.x,hitY=player.y,side=0;while(d<24){d+=.025;hitX=player.x+dx*d;hitY=player.y+dy*d;if(wall(hitX,hitY)){side=Math.abs((hitX-Math.floor(hitX))-.5)>Math.abs((hitY-Math.floor(hitY))-.5)?0:1;break}}
- const corrected=Math.max(.12,d*Math.cos(ray-player.a));depth[Math.floor(x/stepX)]=corrected;const wallH=Math.min(sh*1.6,sh*.82/corrected),top=horizon-wallH/2;let base=colors[1];const tile=(Math.floor(hitX)+Math.floor(hitY))%2;if(side)base=colors[0];ctx.fillStyle=base;ctx.fillRect(x,top,stepX+1,wallH);
- const faceX=side?hitX-Math.floor(hitX):hitY-Math.floor(hitY);if(faceX<.07||faceX>.93)ctx.fillStyle='#d5fff51a',ctx.fillRect(x,top,stepX+1,wallH);
+ const corrected=Math.max(.12,d*Math.cos(ray-player.a));depth[Math.floor(x/stepX)]=corrected;const wallH=Math.min(sh*1.6,sh*.82/corrected),top=horizon-wallH/2,tileX=Math.floor(hitX),tileY=Math.floor(hitY),tile=floors[deck].map[tileY]?.[tileX];if(tile===2){drawWindow(x,top,wallH,corrected,side,hitX,hitY,tileX,tileY);continue}let base=colors[1];const checker=(tileX+tileY)%2;if(side)base=colors[0];ctx.fillStyle=base;ctx.fillRect(x,top,stepX+1,wallH);
+ const faceX=side?hitX-tileX:hitY-tileY;if(faceX<.07||faceX>.93)ctx.fillStyle='#d5fff51a',ctx.fillRect(x,top,stepX+1,wallH);
  const shade=Math.max(.12,1-corrected/17);ctx.fillStyle=`rgba(1,7,12,${1-shade})`;ctx.fillRect(x,top,stepX+1,wallH);
  ctx.fillStyle=`rgba(125,215,220,${Math.max(0,.1-corrected*.004)})`;ctx.fillRect(x,top,stepX+1,Math.max(1,wallH*.012))
  }
